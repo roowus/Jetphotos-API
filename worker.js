@@ -65,7 +65,8 @@ async function handleRequest(request, env, ctx) {
   const jetPhotosUrl = buildJetPhotosUrl(url.searchParams);
   const cacheTtl = parsePositiveInt(env.CACHE_TTL_SECONDS, DEFAULT_CACHE_TTL_SECONDS);
   const cache = caches.default;
-  const cacheKey = new Request(`${url.origin}/__cache?${jetPhotosUrl}`, request);
+  // Bump the number when the parser changes, so answers cached by the old one are not reused
+  const cacheKey = new Request(`${url.origin}/__cache2?${jetPhotosUrl}`, request);
 
   const cached = await cache.match(cacheKey);
   if (cached) {
@@ -232,17 +233,17 @@ async function parsePhotosFromHtml(html) {
 
   await new HTMLRewriter()
     .on('div[data-photo]', { element: handler.divElement.bind(handler) })
-    .on('img.result__photo', { element: handler.imgElement.bind(handler) })
-    .on('a.result__photoLink', { element: handler.photoLinkElement.bind(handler) })
-    .on('.result__infoListText', {
+    .on('div[data-photo] img[src*="cdn.jetphotos.com/"]', { element: handler.imgElement.bind(handler) })
+    .on('div[data-photo] a[href^="/photo/"]', { element: handler.photoLinkElement.bind(handler) })
+    .on('div[data-photo] li', {
       element: handler.infoListItemElement.bind(handler),
       text: handler.infoListTextAccumulator.bind(handler),
     })
-    .on('.result__infoListText a', {
+    .on('div[data-photo] li a', {
       element: handler.linkInInfoTextElement.bind(handler),
       text: handler.linkTextInInfoTextAccumulator.bind(handler),
     })
-    .on('.result__stat', {
+    .on('div[data-photo] div.whitespace-nowrap > span', {
       element: handler.statElement.bind(handler),
       text: handler.statTextAccumulator.bind(handler),
     })
@@ -258,6 +259,7 @@ class PhotoStreamHandler {
     this.currentPhoto = null;
     this.currentStatText = '';
     this.isInsideInfoListItem = false;
+    this.linkCount = 0;
     this.currentInfoListText = '';
     this.currentLinkHref = '';
     this.currentLinkText = '';
@@ -317,12 +319,14 @@ class PhotoStreamHandler {
   photoLinkElement(element) {
     if (!this.currentPhoto) return;
     const href = element.getAttribute('href');
-    if (href) this.currentPhoto.photoPageUrl = `https://www.jetphotos.com${href}`;
+    // not the /photo/date/... links
+    if (/^\/photo\/\d+$/.test(href || '')) this.currentPhoto.photoPageUrl = `https://www.jetphotos.com${href}`;
   }
 
   infoListItemElement(element) {
     if (!this.currentPhoto) return;
     this.isInsideInfoListItem = true;
+    this.linkCount = 0;
     this.currentInfoListText = '';
     this.currentLinkHref = '';
     this.currentLinkText = '';
@@ -340,14 +344,14 @@ class PhotoStreamHandler {
         else if (fullText.includes('Airline:')) valueToUse = fullText.replace('Airline:', '').trim();
         else if (fullText.includes('Location:')) valueToUse = fullText.replace('Location:', '').trim();
         else if (fullText.includes('Photo date:')) valueToUse = fullText.replace('Photo date:', '').trim();
-        else if (fullText.includes('Uploaded:')) valueToUse = fullText.replace('Uploaded:', '').trim();
+        else if (fullText.includes('Accepted:')) valueToUse = fullText.replace('Accepted:', '').trim();
         else if (fullText.includes('By:') || fullText.includes('Photographer:')) {
           valueToUse = fullText.replace('By:', '').replace('Photographer:', '').trim();
         }
       }
 
       if (fullText.includes('Reg:')) {
-        this.currentPhoto.registration = valueToUse.replace(/\s+photos$/i, '').trim();
+        this.currentPhoto.registration = valueToUse.replace(/\s+(photos|full info)$/i, '').trim();
         this.currentPhoto.registrationUrl = this.currentLinkHref
           ? `https://www.jetphotos.com${this.currentLinkHref}`
           : 'N/A';
@@ -365,7 +369,7 @@ class PhotoStreamHandler {
           : 'N/A';
       } else if (fullText.includes('Photo date:')) {
         this.currentPhoto.photoDate = valueToUse;
-      } else if (fullText.includes('Uploaded:')) {
+      } else if (fullText.includes('Accepted:')) {
         this.currentPhoto.uploadedDate = valueToUse;
       } else if (fullText.includes('By:') || fullText.includes('Photographer:')) {
         this.currentPhoto.photographer = valueToUse;
@@ -382,13 +386,13 @@ class PhotoStreamHandler {
 
   linkInInfoTextElement(element) {
     if (this.currentPhoto && this.isInsideInfoListItem) {
-      this.currentLinkHref = element.getAttribute('href');
-      this.currentLinkText = '';
+      this.linkCount += 1;
+      if (this.linkCount === 1) this.currentLinkHref = element.getAttribute('href');
     }
   }
 
   linkTextInInfoTextAccumulator(textChunk) {
-    if (this.currentPhoto && this.isInsideInfoListItem && this.currentLinkHref) {
+    if (this.currentPhoto && this.isInsideInfoListItem && this.linkCount === 1) {
       this.currentLinkText += textChunk.text;
     }
   }
@@ -398,7 +402,7 @@ class PhotoStreamHandler {
     this.currentStatText = '';
     element.onEndTag(() => {
       const text = this.currentStatText;
-      const valueMatch = text.match(/\d+/);
+      const valueMatch = text.replace(/,/g, '').match(/\d+/);
       const value = valueMatch ? valueMatch[0] : '0';
       if (text.includes('Likes:')) this.currentPhoto.likes = value;
       else if (text.includes('Comments:')) this.currentPhoto.comments = value;

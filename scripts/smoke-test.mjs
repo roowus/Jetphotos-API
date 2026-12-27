@@ -36,6 +36,11 @@ async function main() {
     process.exit(3);
   }
 
+  if (data.photos.every((p) => p.imageUrl === 'N/A' || p.registration === 'N/A')) {
+    console.error('FAIL: photos found but not readable (did the JetPhotos page change?)');
+    process.exit(4);
+  }
+
   console.log('PASS: free API returned photo results');
 }
 
