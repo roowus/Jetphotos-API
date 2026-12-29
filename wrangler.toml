@@ -1,5 +1,7 @@
-name = "jetphotos-api"
-main = "worker.js"
+# This name becomes the first label of the workers.dev hostname, so it is short
+# on purpose: jetphotos.<your-subdomain>.workers.dev
+name = "jetphotos"
+main = "src/index.js"
 compatibility_date = "2024-11-01"
 workers_dev = true
 
@@ -8,8 +10,31 @@ workers_dev = true
 #   npm start
 # Then open http://127.0.0.1:8787/health
 #
-# Edge deploy (optional, often blocked by JetPhotos):
+# Edge deploy is optional and often blocked by JetPhotos:
 #   npm run deploy
 
 [vars]
+# How long a successful search stays cached, in seconds. Default is 6 hours.
 CACHE_TTL_SECONDS = "21600"
+
+[observability]
+enabled = true
+
+# Serving on a hostname you own, instead of *.workers.dev.
+#
+# The domain has to be a zone in this Cloudflare account first, which means
+# pointing its nameservers at Cloudflare. Wrangler then creates the DNS record
+# and the certificate for you.
+#
+# Be aware this does not make /search work. JetPhotos blocks Cloudflare's edge
+# addresses, so a Worker only ever serves the bundled sample. See
+# docs/SELF-HOSTING.md for the measurements and for the VPS alternative, which
+# keeps DNS where it is and does work.
+#
+# Uncomment, set your hostname, and optionally turn off the workers.dev URL:
+#
+# workers_dev = false
+#
+# [[routes]]
+# pattern = "jetphotos.example.com"
+# custom_domain = true

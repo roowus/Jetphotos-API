@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The project needs no secrets, so anything of this shape in the tree is a
+      # mistake worth stopping the build for.
+      - name: Check no local env files are tracked
+        run: |
+          # .dev.vars and .env, plus variants like .env.local, but the checked-in
+          # .dev.vars.example template is fine.
+          found=$(git ls-files \
+            | grep -E '(^|/)\.(dev\.vars|env)(\..+)?$' \
+            | grep -vE '\.(example|sample|template)$' \
+            || true)
+          if [ -n "$found" ]; then
+            echo "These should not be committed:"
+            echo "$found"
+            exit 1
+          fi
+          echo "no local env files tracked"
+
+      - run: npm ci
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      # The offline suite covers parsing against captured pages. This checks the
+      # worker still builds and boots, which catches config and import errors.
+      - name: Check the worker starts
+        run: |
+          npx wrangler dev --ip 127.0.0.1 --port 8787 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8787/health > /dev/null; then
+              echo "worker is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "worker did not start"
+          exit 1

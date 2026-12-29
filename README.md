@@ -1,56 +1,9 @@
 # JetPhotos API
 
-Unofficial **free** self-hosted API for [JetPhotos.com](https://www.jetphotos.com) aircraft photo search.
+An unofficial API for [JetPhotos](https://www.jetphotos.com) photo search. It returns JSON for
+registration, aircraft, airline and photographer searches.
 
-Returns structured JSON for registration / aircraft / airline / photographer searches.
-
-> **No paid scraper keys required.**  
-> Run it on your computer or a VPS with `npm start`.
-
-## Status
-
-| Check | Result |
-|-------|--------|
-| Local self-host (`npm start`) | Works |
-| Paid proxy required | No |
-| Cloudflare Workers edge deploy (`npm run deploy`) | Often blocked by JetPhotos (`403`) |
-
-Verified locally against a live JetPhotos search (`Boeing 747`) returning photo JSON with `meta.free: true` and `meta.mode: "workerd-direct"`.
-
-## Free by design
-
-JetPhotos is Cloudflare-protected. Direct scrapes from Cloudflare’s edge (and many plain `curl`/Node fetches) get `403 Forbidden`.
-
-This project’s free path is:
-
-```text
-Client → this API on your PC/VPS (Wrangler/workerd) → JetPhotos HTML → JSON
-```
-
-| Where you run it | Free? | Usually works? | Notes |
-|------------------|-------|----------------|-------|
-| **Your computer (recommended)** | yes | yes | Best option. Uses your residential network. |
-| **VPS** | VPS may cost money | maybe | Some datacenter IPs get Cloudflare `403`. Test first. |
-| **Cloudflare Workers edge deploy** | yes | often **no** | JetPhotos blocks many Worker edge requests. |
-
-### Why Wrangler instead of plain Node?
-
-On the same home network:
-
-- plain `curl` / Node `fetch` → often Cloudflare **403**
-- this app via **Wrangler/workerd** → often **works**
-
-So the free server runtime is **Wrangler** (`workerd`), not a raw Node HTTP scraper and not a paid proxy.
-
----
-
-## Requirements
-
-- Node.js 18+
-- npm
-- Network access to `www.jetphotos.com`
-
-## Quick start (local, free)
+It runs on your own machine. There is no hosted service to sign up for and no API key.
 
 ```bash
 git clone https://github.com/roowus/Jetphotos-API.git
@@ -59,265 +12,221 @@ npm install
 npm start
 ```
 
-Leave that terminal running. In another terminal:
+Then, in another terminal:
 
 ```bash
-# health
-curl -s http://127.0.0.1:8787/health | jq .
-
-# sample search
-curl -s "http://127.0.0.1:8787/?page=1&sort-order=0&keywords=Boeing%20747&keywords-type=aircraft&keywords-contain=3" \
-  | jq '{count, free: .meta.free, mode: .meta.mode, first: .photos[0].registration}'
-
-# automated smoke test
-npm run test:api
+curl -s "http://127.0.0.1:8787/search?keywords=N787BA" | jq '{count, first: .photos[0].registration}'
 ```
 
-### Pass criteria
+```json
+{ "count": 30, "first": "N787BA" }
+```
+
+## Live demo
+
+[jetphotos.pages.dev/demo?sample=1](https://jetphotos.pages.dev/demo?sample=1)
+
+That copy runs on Cloudflare Pages and can only show bundled sample data, for the reason in the
+next section. It is still useful for seeing the response format and the viewer without installing
+anything. Self-host for searches that actually run.
+
+## Why you have to run it yourself
+
+JetPhotos is behind Cloudflare, which blocks a plain `curl` or a bare `fetch` from most networks
+with a 403. The same request sent through workerd usually works. That is the whole trick: this
+project is a small worker that you run, so the request comes from your IP instead of a datacenter.
+
+| Where you run it   | Usually works | Notes                                                                |
+| ------------------ | ------------- | -------------------------------------------------------------------- |
+| Your own computer  | yes           | Best results. Residential IPs are rarely blocked.                    |
+| A VPS              | maybe         | Datacenter IPs get blocked fairly often. Test before you rely on it. |
+| Cloudflare Workers | no            | Measured at 28 failures in 29 attempts. See below.                   |
+
+The Workers row is measured, not assumed. A deployed worker reaches the internet fine
+(`example.com` returns 200), but requests to `www.jetphotos.com` fail. Over 29 attempts: 18 came
+back 403, 10 failed at the connection level, and one got through. That one was cached, so a hosted
+copy can appear to work for a while and then stop. Treat the edge as unusable and self-host.
+
+That is the whole reason this project exists as something you run yourself.
+
+Caching is on by default (6 hours), so repeat searches do not hit JetPhotos again.
+
+## Endpoints
+
+| Endpoint      | What it does                                 |
+| ------------- | -------------------------------------------- |
+| `GET /health` | Service status and the configured cache TTL  |
+| `GET /search` | Search photos. `GET /` is an alias.          |
+| `GET /demo`   | A page that renders results in the browser   |
+| `GET /sample` | Bundled sample results, no JetPhotos request |
+
+### The demo page
+
+`GET /demo` calls `/search` from the browser and renders the photos. Add `?sample=1` to render
+bundled sample data instead:
+
+```
+http://127.0.0.1:8787/demo
+http://127.0.0.1:8787/demo?sample=1
+```
+
+Self-hosted, the first URL works and shows live results. Deployed to Cloudflare, only the sample
+URL works, because of the 403 above. The demo says which one you are looking at, and offers the
+sample when a search fails, so a hosted deployment is still worth putting in front of someone.
+
+Common parameters:
+
+| Parameter    | Example           | Notes                                                                                        |
+| ------------ | ----------------- | -------------------------------------------------------------------------------------------- |
+| `keywords`   | `N787BA`          | Free text. Registration, aircraft, airline and photographer names all work. `q` is an alias. |
+| `page`       | `2`               | 1-based. 30 photos per page.                                                                 |
+| `sort`       | `most-viewed`     | Or `0` to `5`. See [docs/API.md](docs/API.md).                                               |
+| `aircraft`   | `Airbus A320`     | Exact aircraft name                                                                          |
+| `airline`    | `Delta Air Lines` | Exact airline name                                                                           |
+| `min-width`  | `1920`            | Minimum image width in pixels                                                                |
+| `min-height` | `1080`            | Minimum image height in pixels                                                               |
+
+Full list and the response schema: [docs/API.md](docs/API.md).
+
+### A note on removed filters
+
+JetPhotos rebuilt its search in late 2026. The `country`, `year` and `photographer` filters no
+longer do anything upstream: they still return HTTP 200, but you get a generic "most recent"
+listing instead of your results. This API returns a 400 for them with an explanation, because a
+wrong answer is worse than an error.
+
+## Response
 
 ```json
 {
-  "count": 52,
-  "free": true,
-  "mode": "workerd-direct",
-  "first": "N452PA"
-}
-```
-
-Local base URL:
-
-```text
-http://127.0.0.1:8787
-```
-
-If health works but search returns `403`, your current IP is blocked by JetPhotos/Cloudflare. Try another network or VPS IP.
-
----
-
-## API reference
-
-### `GET /health`
-
-```json
-{
-  "ok": true,
-  "free": true,
-  "mode": "workerd-direct"
-}
-```
-
-### `GET /` or `GET /search`
-
-#### Query parameters
-
-| Parameter | Description | Example |
-|-----------|-------------|---------|
-| `page` | Page number | `1` |
-| `sort-order` | `0`=Recent, `1`=Views, `2`=Likes | `1` |
-| `keywords` | Search term | `Boeing 747` |
-| `keywords-type` | `all`, `aircraft`, `registration`, `photographer` | `aircraft` |
-| `keywords-contain` | `0`=exact, `1`=starts, `2`=ends, `3`=contains | `3` |
-| `aircraft` | Aircraft model filter | `Airbus A320` |
-| `airline` | Airline filter | `Delta Air Lines` |
-| `country` | Location filter | `United States` |
-| `year` | Photo year | `2024` |
-| `photographer` | Photographer filter | `John Doe` |
-| `width` | Min width (px) | `1920` |
-| `height` | Min height (px) | `1080` |
-
-#### Example response
-
-```json
-{
+  "query": { "keywords": "N787BA", "page": 1, "sortOrder": 4, "sort": "Views (highest)" },
   "photos": [
     {
-      "photoId": "12345678",
-      "registration": "N787BK",
-      "aircraftType": "Boeing 787-8 Dreamliner",
+      "photoId": "11694759",
+      "photoPageUrl": "https://www.jetphotos.com/photo/11694759",
+      "thumbnailUrl": "https://cdn.jetphotos.com/400/6/1267744_1744316655.jpg",
+      "imageUrl": "https://cdn.jetphotos.com/full/6/1267744_1744316655.jpg",
+      "registration": "N38950",
+      "registrationUrl": "https://www.jetphotos.com/registration/N38950",
+      "aircraftType": "Boeing 787-9 Dreamliner",
+      "aircraftUrl": "https://www.jetphotos.com/aircraft/Boeing%20787-9%20Dreamliner",
       "airline": "United Airlines",
-      "photographer": "John Smith",
-      "location": "Los Angeles International Airport",
-      "imageUrl": "https://cdn.jetphotos.com/full/6/12345678.jpg",
-      "likes": "142",
-      "views": "5847"
+      "airlineUrl": "https://www.jetphotos.com/airline/United%20Airlines",
+      "location": "Inflight, USA - California",
+      "locationUrl": "https://www.jetphotos.com/airport/Inflight",
+      "photoDate": "2025-02-08",
+      "acceptedDate": "2025-05-03",
+      "photographer": "epilot787",
+      "photographerUrl": "https://www.jetphotos.com/photographer/291328/photos",
+      "serialNumber": "36401",
+      "likes": 558,
+      "comments": 62,
+      "views": 2367073
     }
   ],
-  "count": 1,
+  "count": 30,
+  "pagination": {
+    "page": 1,
+    "perPage": 30,
+    "pageCount": 11,
+    "hasNextPage": true,
+    "hasPreviousPage": false
+  },
   "meta": {
-    "free": true,
-    "mode": "workerd-direct",
-    "provider": "local-workerd",
-    "cached": false
+    "source": "https://www.jetphotos.com/search?q=N787BA&page=1&sort-order=4",
+    "cached": false,
+    "cacheTtlSeconds": 21600,
+    "fetchedAt": "2026-12-28T17:22:10.512Z"
   }
 }
 ```
 
-CORS is open (`Access-Control-Allow-Origin: *`).
+A field JetPhotos did not give us is `null`, never `"N/A"`. CORS is open, so you can call this from
+a browser.
 
----
+## Known limitations
 
-## Hosting
+Worth knowing before you build on this.
 
-### A) Local / home machine (free, best success rate)
+**Fields can be `null`.** `registration` is missing on roughly 1 in 30 photos, and `serialNumber`
+on a similar share. That is JetPhotos not having the data, not a parsing failure. Check for `null`
+rather than assuming a string.
 
-```bash
-npm install
-npm start
-```
+**No per-client rate limiting.** The only throttle is the upstream cache. One instance shared
+between many people will get rate limited by JetPhotos. Run your own copy.
 
-Keep it running with one of:
+**The cache is per-deployment.** It uses the Cloudflare Cache API, so it lives with the worker and
+is not shared between two people running their own copy.
 
-```bash
-# foreground
-npm start
+**The demo page's JavaScript has no automated test.** The offline suite covers the API, and the
+demo is verified by rendering it in a browser. A regression there would not fail CI. Adding
+Playwright to CI would close that gap.
 
-# or pm2
-npm install -g pm2
-pm2 start npm --name jetphotos-api -- start
-pm2 save
-```
+**Removed filters return 400, not empty results.** `country`, `year`, `photographer`,
+`keywords-type` and `keywords-contain` are rejected because JetPhotos silently ignores them. See
+[the note above](#a-note-on-removed-filters).
 
-#### Optional public URL from home (free tunnel)
+**`pagination.pageCount` can be `null`.** It comes from a payload embedded in the page. If
+JetPhotos changes that payload, pagination fields go `null` and everything else keeps working.
 
-```bash
-# terminal 1
-npm start
+## Upgrading
 
-# terminal 2
-cloudflared tunnel --url http://127.0.0.1:8787
-```
+The cache key includes a version string, so a parser or parameter change needs
+`CACHE_KEY_VERSION` in `src/config.js` bumped before deploying. Without the bump, a deployment
+serves answers cached by the old code for up to 6 hours, which is exactly how the December 2026
+markup change went unnoticed for weeks.
 
-Use the `https://...trycloudflare.com` URL as your public API.
+Version 3 is a breaking change from version 2. See [CHANGELOG.md](CHANGELOG.md) for the response
+shape changes, or [docs/API.md](docs/API.md) for the current one.
 
----
-
-### B) VPS (Hetzner, DigitalOcean, Oracle Free Tier, etc.)
-
-> Your only cost is the VPS itself (can be $0 on free tiers). No scraper SaaS needed.
+## Testing
 
 ```bash
-# on the VPS
-sudo apt update
-sudo apt install -y git nodejs npm
-git clone https://github.com/roowus/Jetphotos-API.git
-cd Jetphotos-API
-npm install
-
-# bind on all interfaces, port 8787
-npm start
+npm test          # offline, runs in workerd against captured pages
+npm run test:live # against a running API and the real site
+npm run lint
 ```
 
-Test from the VPS:
+The offline suite parses real pages captured in `test/fixtures/`, so it catches markup changes
+without touching the network. When JetPhotos changes the page, refresh the fixtures and fix what
+the tests report:
 
 ```bash
-curl -s "http://127.0.0.1:8787/?page=1&keywords=N787BA&keywords-type=registration&keywords-contain=0" | jq '.count,.error'
+npm run fixture:refresh
+npm test
 ```
 
-If you get Cloudflare `403` on the VPS:
-- that VPS IP is blocked
-- try another region/provider, or run at home instead
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-#### Nginx reverse proxy + HTTPS
+## Docs
 
-```nginx
-server {
-    listen 80;
-    server_name jetphotos-api.example.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:8787;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    }
-}
-```
-
-```bash
-sudo certbot --nginx -d jetphotos-api.example.com
-```
-
-#### pm2 on VPS
-
-```bash
-sudo npm i -g pm2
-pm2 start npm --name jetphotos-api -- start
-pm2 save
-pm2 startup
-```
-
----
-
-### C) Cloudflare Workers edge deploy (optional, often blocked)
-
-This deploys the same Worker to `*.workers.dev`.
-
-```bash
-npm run deploy
-```
-
-Then:
-
-```bash
-curl -s "https://jetphotos-api.<your-subdomain>.workers.dev/health"
-curl -s "https://jetphotos-api.<your-subdomain>.workers.dev/?page=1&keywords=Boeing%20747&keywords-type=aircraft&keywords-contain=3"
-```
-
-**Expect possible `403`** — JetPhotos frequently blocks Cloudflare edge IPs.  
-If that happens, use **local** or **VPS** hosting instead. The code is the same; only the network path changes.
-
-There is no free reliable way to scrape JetPhotos from Workers edge alone.
-
-#### Recommended production setup
-
-1. Run this API on a home machine or VPS where `npm start` returns photos
-2. Put a reverse proxy or tunnel in front for HTTPS
-3. Point your app at that URL
-4. Skip edge deploy unless you confirm it works for your account/region
-
----
-
-## Environment
-
-| Name | Default | Where | Meaning |
-|------|---------|-------|---------|
-| `CACHE_TTL_SECONDS` | `21600` | `wrangler.toml` `[vars]` | Cache successful JSON for 6h |
-
----
+- [docs/API.md](docs/API.md) for every parameter, the response schema, and error codes
+- [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md) for a VPS, a tunnel, or pm2
+- [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for the cache TTL and bindings
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for 403s, empty results and stale data
 
 ## Project layout
 
-```text
-worker.js         # API + JetPhotos parser (free workerd runtime)
-wrangler.toml     # local + deploy config
-package.json      # npm start / deploy scripts
-scripts/smoke-test.mjs
+```
+src/index.js              worker entry
+src/router.js             routes and error handling
+src/search.js             cache, fetch, parse, respond
+src/http.js               JSON and error helpers
+src/demo.js               the /demo page
+src/sample.js             bundled sample results for /sample
+src/jetphotos/client.js   upstream fetch and failure classification
+src/jetphotos/params.js   query parameters to JetPhotos parameters
+src/jetphotos/parse.js    HTML to photo objects
+_worker.js                Cloudflare Pages entry, re-exports src/index.js
+test/                     vitest suite, runs inside workerd
 ```
 
----
-
-## Troubleshooting
-
-### `Failed to fetch source data: 403 Forbidden`
-Cloudflare blocked the current host IP.
-1. Run locally at home (`npm start`)
-2. Or move VPS region/provider
-3. Edge `workers.dev` deploy is the least likely to work
-
-### Local `npm start` works, deploy does not
-Expected. Keep using self-host (local/VPS/tunnel). Don’t rely on edge deploy for JetPhotos.
-
-### `count: 0`
-Search may be empty, or JetPhotos HTML markup changed. Check `meta.targetUrl` in a browser.
-
----
+Both deploy targets run the same code. `src/index.js` is the Worker entry, `_worker.js` is the
+Pages entry, and they share the router. Pick whichever hostname you prefer.
 
 ## Notes
 
-- Unofficial and not affiliated with JetPhotos
-- Be polite: caching is enabled; avoid tight request loops
-- Review JetPhotos terms before heavy/production use
+Not affiliated with JetPhotos. Caching is enabled, so please do not hammer it. Check their terms
+before you use this for anything heavy.
 
-## License
-
-MIT
+MIT licensed.

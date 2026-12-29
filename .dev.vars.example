@@ -1,3 +1,6 @@
-# No secrets required for the free self-hosted setup.
-# Optional override:
-# CACHE_TTL_SECONDS=21600
+# Copy to .dev.vars to override settings during `npm start`.
+# Nothing here is required: there are no secrets and no API keys.
+#
+# CACHE_TTL_SECONDS is already set in wrangler.toml. Uncomment to override it
+# locally without touching the deployed value.
+# CACHE_TTL_SECONDS=300

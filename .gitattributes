@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+# Test fixtures are captured JetPhotos pages. Keep them byte for byte, and out
+# of diffs, so a real markup change shows up as a deliberate fixture refresh.
+test/fixtures/*.html -diff linguist-generated

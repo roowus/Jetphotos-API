@@ -1,20 +1,33 @@
 {
   "name": "jetphotos-api",
-  "version": "2.0.0",
-  "description": "Unofficial free self-hosted JetPhotos.com photo search API",
+  "version": "3.0.0",
+  "description": "Unofficial JetPhotos.com photo search API that runs on your own machine",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "wrangler dev --ip 0.0.0.0 --port 8787",
     "dev": "wrangler dev --ip 127.0.0.1 --port 8787",
     "deploy": "wrangler deploy",
-    "test:api": "node scripts/smoke-test.mjs"
+    "deploy:pages": "node scripts/deploy-pages.mjs",
+    "dev:pages": "node scripts/deploy-pages.mjs --dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:live": "node scripts/smoke-test.mjs",
+    "fixture:refresh": "node scripts/refresh-fixtures.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "engines": {
     "node": ">=18"
   },
   "license": "MIT",
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.3.0",
+    "vitest": "^4.1.0",
     "wrangler": "^4.114.0"
   }
 }
