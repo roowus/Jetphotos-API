@@ -14,7 +14,7 @@
 
   <g transform="translate(96 205) scale(6.875)">
     <rect width="32" height="32" rx="7" fill="#1a56cf"/>
-    <g transform="translate(16 16) rotate(38) scale(0.8) translate(-16 -16)"><path d="M16 2.9C17.4 2.9 18.1 4.1 18.1 5.9L18.1 12.4L29.3 19.6L29.3 21.5L18.2 19.2L17.9 25.4L22.4 26.9L22.4 28.4L16 27.4L9.6 28.4L9.6 26.9L14.1 25.4L13.8 19.2L2.7 21.5L2.7 19.6L13.9 12.4L13.9 5.9C13.9 4.1 14.6 2.9 16 2.9Z" fill="#ffffff" mask="url(#flaps)"/></g>
+    <g transform="translate(0.6 -0.69) translate(16 16) rotate(38) scale(0.8) translate(-16 -16)"><path d="M16 2.9C17.4 2.9 18.1 4.1 18.1 5.9L18.1 12.4L29.3 19.6L29.3 21.5L18.2 19.2L17.9 25.4L22.4 26.9L22.4 28.4L16 27.4L9.6 28.4L9.6 26.9L14.1 25.4L13.8 19.2L2.7 21.5L2.7 19.6L13.9 12.4L13.9 5.9C13.9 4.1 14.6 2.9 16 2.9Z" fill="#ffffff" mask="url(#flaps)"/></g>
   </g>
 
   <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">

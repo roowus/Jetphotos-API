@@ -85,10 +85,78 @@ describe('GET /demo', () => {
     expect(await response.text()).toBe('');
   });
 
+  it('declares a canonical URL and allows indexing', async () => {
+    const html = await (await handleRequest(request('/demo'))).text();
+
+    expect(html).toContain('<link rel="canonical" href="https://jetphotos.pages.dev/demo" />');
+    expect(html).toContain('<meta name="robots" content="index, follow" />');
+  });
+
   it('lists /demo in the 404 hint', async () => {
     const { body } = await call('/nope');
 
     expect(body.error.hint).toContain('/demo');
+  });
+});
+
+describe('GET /robots.txt', () => {
+  it('allows crawling and points at the sitemap', async () => {
+    const fetchImpl = upstream();
+    const response = await handleRequest(request('/robots.txt'), { fetchImpl });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('text/plain');
+
+    const text = await response.text();
+    expect(text).toContain('User-agent: *');
+    expect(text).toContain('Allow: /');
+    expect(text).toContain('Sitemap: https://jetphotos.pages.dev/sitemap.xml');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('rejects POST like every other route', async () => {
+    const { response, body } = await call('/robots.txt', { init: { method: 'POST' } });
+
+    expect(response.status).toBe(405);
+    expect(body.error.code).toBe('METHOD_NOT_ALLOWED');
+  });
+
+  it('is listed in the 404 hint', async () => {
+    const { body } = await call('/nope');
+
+    expect(body.error.hint).toContain('/robots.txt');
+  });
+});
+
+describe('GET /sitemap.xml', () => {
+  it('lists the demo page as XML', async () => {
+    const fetchImpl = upstream();
+    const response = await handleRequest(request('/sitemap.xml'), { fetchImpl });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('application/xml');
+
+    const xml = await response.text();
+    expect(xml).toContain('<loc>https://jetphotos.pages.dev/demo</loc>');
+    expect(xml).toContain('<lastmod>2026-12-31</lastmod>');
+    expect(xml).toContain('<changefreq>weekly</changefreq>');
+    expect(xml).toContain('<priority>1.0</priority>');
+    expect(xml.match(/<url>/g)).toHaveLength(1);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('answers HEAD without a body', async () => {
+    const response = await worker.fetch(request('/sitemap.xml', { method: 'HEAD' }), {}, null);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('application/xml');
+    expect(await response.text()).toBe('');
+  });
+
+  it('is listed in the 404 hint', async () => {
+    const { body } = await call('/nope');
+
+    expect(body.error.hint).toContain('/sitemap.xml');
   });
 });
 

@@ -14,6 +14,25 @@ import { search } from './search.js';
 /** Paths that return a search. `/` is kept as an alias so old clients still work. */
 const SEARCH_PATHS = new Set(['/', '/search']);
 
+const SITE_URL = 'https://jetphotos.pages.dev';
+
+const ROBOTS_TXT = `User-agent: *
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+
+const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${SITE_URL}/demo</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`;
+
 export function healthBody(env = {}) {
   const parsed = Number.parseInt(String(env.CACHE_TTL_SECONDS ?? ''), 10);
   return {
@@ -72,6 +91,28 @@ async function route(request, deps) {
     });
   }
 
+  if (path === '/robots.txt') {
+    return new Response(ROBOTS_TXT, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        ...CORS_HEADERS,
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  }
+
+  if (path === '/sitemap.xml') {
+    return new Response(SITEMAP_XML, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        ...CORS_HEADERS,
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  }
+
   if (path === '/sample') {
     return json(sampleResponse(), {
       headers: { 'X-Cache': 'BYPASS', 'Cache-Control': 'public, max-age=3600' },
@@ -80,7 +121,9 @@ async function route(request, deps) {
 
   if (!SEARCH_PATHS.has(path)) {
     throw new ApiError('NOT_FOUND', `No route for ${url.pathname}.`, {
-      hint: 'Available endpoints: GET /health, GET /search (alias GET /), GET /demo, GET /sample.',
+      hint:
+        'Available endpoints: GET /health, GET /search (alias GET /), GET /demo, GET /sample, ' +
+        'GET /robots.txt, GET /sitemap.xml.',
     });
   }
 
