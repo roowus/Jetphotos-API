@@ -2,7 +2,9 @@
 
 Base URL is wherever you run it. Locally that is `http://127.0.0.1:8787`.
 
-Every response is JSON. CORS is open. `GET` and `HEAD` are allowed, everything else gets a 405.
+Responses are JSON, except `/demo` (HTML), `/robots.txt` (plain text) and `/sitemap.xml` (XML).
+CORS is open. `GET` and `HEAD` are allowed, `OPTIONS` answers a CORS preflight with a 204, and
+everything else gets a 405.
 
 ## `GET /health`
 
@@ -24,8 +26,10 @@ Useful for a container health check or an uptime monitor.
 An HTML page that calls `/search` from the browser and renders the photos. Handy for checking a
 deployment works without writing any client code, and for showing someone what the API returns.
 
-It takes the same query parameters as `/search`, so `/demo?keywords=N787BA&sort=most-viewed`
-opens with the search already run. `?sample=1` renders `/sample` instead. It serves no data of its
+It reads `keywords`, `sort`, `aircraft`, `airline`, `manufacturer`, `serial`, `min-width`,
+`min-height`, `category`, `genre`, `hot` and `sample`, so `/demo?keywords=N787BA&sort=most-viewed`
+opens with the search already run. It does not read `q`, `page`, `width` or `height`, and ignores
+them. `?sample=1` renders `/sample` instead. It serves no data of its
 own and does not touch JetPhotos, so it still loads when the upstream is blocking.
 
 When a search fails, the page offers the bundled sample results rather than leaving a dead end.
@@ -138,14 +142,17 @@ works the same way.
 }
 ```
 
-`query` echoes what was applied, including the resolved sort. Only the filters you set are present.
+`query` echoes what was applied, including the resolved sort. `keywords`, `page`, `sortOrder` and
+`sort` are always present. The rest appear only when you set the matching filter: `aircraft`,
+`airline`, `minWidth`, `minHeight` (from `min-width`, `min-height` or the old `width`, `height`),
+`category`, `genre` together with `genreLabel`, `serial`, `manufacturer` and `hot`.
 
 `count` is the number of photos on this page, not the total. `pagination.pageCount` is the total
 number of pages.
 
-`pagination.pageCount` and `perPage` come from a payload embedded in the page. If JetPhotos
-changes that payload the fields come back as `null`, and `hasNextPage` is `null` too. Everything
-else keeps working.
+`pagination.pageCount` comes from a payload embedded in the page. If JetPhotos changes that
+payload, `pageCount` and `hasNextPage` come back as `null`. `perPage` falls back to `30` and `page`
+to the page you requested, so those two are never `null`. Everything else keeps working.
 
 `meta.source` is the upstream URL, useful when a result looks wrong.
 
@@ -177,8 +184,8 @@ else keeps working.
 Any field JetPhotos did not return is `null`. Counts are integers, not the strings the site
 prints, so `2,367,073` views arrives as `2367073`.
 
-`registration` and `aircraftType` fall back to the image alt text if the info rows are missing from
-the page. The URL fields stay `null` in that case.
+`registration`, `aircraftType` and `airline` fall back to the image alt text if the info rows are
+missing from the page. The URL fields stay `null` in that case.
 
 ### Errors
 
@@ -187,10 +194,15 @@ the page. The URL fields stay `null` in that case.
   "error": {
     "code": "UPSTREAM_BLOCKED",
     "message": "JetPhotos returned a block page instead of results.",
-    "hint": "JetPhotos blocked this host. Run the API on a home connection, or try a different VPS IP or region."
+    "hint": "JetPhotos blocked this host. Run the API on a home connection, or try a different VPS IP or region.",
+    "details": "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title>..."
   }
 }
 ```
+
+`code` and `message` are always present. `hint` and `details` are optional, so check for them
+rather than assuming. `details` is extra context for debugging: the first 200 characters of the
+upstream page on `UPSTREAM_BLOCKED` and `UPSTREAM_ERROR`, and the upstream URL on `PARSE_FAILED`.
 
 | Code                    | Status | Meaning                                                                            |
 | ----------------------- | ------ | ---------------------------------------------------------------------------------- |
@@ -208,11 +220,11 @@ a results page, so the parser needs updating. Please open an issue with the URL 
 
 ### Headers
 
-| Header          | Notes                               |
-| --------------- | ----------------------------------- |
-| `X-Cache`       | `HIT` or `MISS`                     |
-| `X-Cache-Ttl`   | Seconds this response is cached for |
-| `Cache-Control` | `public, max-age=<ttl>`             |
+| Header          | Notes                                     |
+| --------------- | ----------------------------------------- |
+| `X-Cache`       | `HIT` or `MISS`. `/sample` sends `BYPASS` |
+| `X-Cache-Ttl`   | Seconds this response is cached for       |
+| `Cache-Control` | `public, max-age=<ttl>`                   |
 
 ### Caching
 

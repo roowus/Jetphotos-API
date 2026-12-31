@@ -167,7 +167,8 @@ Playwright to CI would close that gap.
 [the note above](#a-note-on-removed-filters).
 
 **`pagination.pageCount` can be `null`.** It comes from a payload embedded in the page. If
-JetPhotos changes that payload, pagination fields go `null` and everything else keeps working.
+JetPhotos changes that payload, `pageCount` and `hasNextPage` go `null`, `perPage` falls back to 30
+and `page` to the page you requested, and everything else keeps working.
 
 ## Upgrading
 

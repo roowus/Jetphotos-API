@@ -1,6 +1,7 @@
 /**
- * Tunable defaults for the API. Anything here can be overridden per-deployment
- * through `[vars]` in wrangler.toml (see docs/CONFIGURATION.md).
+ * Tunable defaults for the API. Only the cache TTL can be overridden per-deployment,
+ * through `CACHE_TTL_SECONDS` in `[vars]` in wrangler.toml (see docs/CONFIGURATION.md).
+ * Everything else here is a fixed constant and is not read from the environment.
  */
 
 /** Upstream JetPhotos search endpoint. The old showphotos.php path is legacy. */

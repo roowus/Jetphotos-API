@@ -21,7 +21,7 @@ value is in effect, so you can check it after a change.
 
 | Field                | Notes                                                                         |
 | -------------------- | ----------------------------------------------------------------------------- |
-| `name`               | Worker name. Also the pm2 name if you follow the README.                      |
+| `name`               | Worker name. It is also the first label of the `workers.dev` hostname.        |
 | `main`               | Entry point. `src/index.js`.                                                  |
 | `compatibility_date` | Pins the workerd behaviour. Leave it unless you know why you are changing it. |
 | `workers_dev`        | Set to `false` if you only want custom routes.                                |

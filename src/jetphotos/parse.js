@@ -384,8 +384,9 @@ function matchStat(text, label) {
  * Pulls pagination numbers out of the Next.js RSC payload embedded in the page.
  *
  * This is best-effort on purpose: the photo data above comes from the DOM, and
- * if this extraction ever stops matching, pagination fields come back null and
- * everything else keeps working.
+ * if this extraction ever stops matching it returns null and everything else
+ * keeps working. search.js then reports pageCount and hasNextPage as null, and
+ * falls back to 30 for perPage and to the requested page for page.
  */
 export function readPageMeta(html) {
   const chunks = String(html).matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g);
