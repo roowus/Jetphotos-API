@@ -1,7 +1,7 @@
-# JetPhotos API
+# <img src="assets/logo192.png" width="44" alt=""> JetPhotos API
 
 An unofficial API for [JetPhotos](https://www.jetphotos.com) photo search. It returns JSON for
-registration, aircraft, airline and photographer searches.
+registration, aircraft, airline and location searches.
 
 It runs on your own machine. There is no hosted service to sign up for and no API key.
 
@@ -218,6 +218,7 @@ src/jetphotos/client.js   upstream fetch and failure classification
 src/jetphotos/params.js   query parameters to JetPhotos parameters
 src/jetphotos/parse.js    HTML to photo objects
 _worker.js                Cloudflare Pages entry, re-exports src/index.js
+assets/                   the brand mark and every derived icon
 test/                     vitest suite, runs inside workerd
 ```
 

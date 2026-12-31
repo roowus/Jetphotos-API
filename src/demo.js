@@ -130,7 +130,7 @@ export const DEMO_HTML = `<!DOCTYPE html>
     padding-top: 1.4rem;
     padding-bottom: 1.4rem;
   }
-  .mark { flex: 0 0 auto; width: 30px; height: 30px; color: var(--accent); }
+  .mark { flex: 0 0 auto; width: 32px; height: 32px; }
   .mark svg { display: block; width: 100%; height: 100%; }
   h1 {
     margin: 0;
@@ -615,8 +615,11 @@ export const DEMO_HTML = `<!DOCTYPE html>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <symbol id="i-plane" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2.4c.75 0 1.3.6 1.3 1.35v5.1l7.4 4.25v2.2l-7.4-2.25v4.85l2.35 1.75v1.55L12 20.35l-3.65.85v-1.55L10.7 17.9v-4.85l-7.4 2.25v-2.2l7.4-4.25v-5.1C10.7 3 11.25 2.4 12 2.4Z"/>
+    <symbol id="i-mark" viewBox="0 0 32 32">
+      <mask id="mark-flaps"><rect width="32" height="32" fill="#fff"/>
+    <g fill="#000"><g transform="translate(23.75 18.75) rotate(-78.29) scale(0.5) translate(-20.35 -16.0)"><path d="M16.8 6.4h2.4c1.5 0 2.7 1.2 2.7 2.7v3.1c0 1.2.8 2 2 2.3v1c-1.2.3-2 1.1-2 2.3v3.1c0 1.5-1.2 2.7-2.7 2.7h-2.4v-2.6h1.2c.7 0 1.2-.5 1.2-1.2v-2.6c0-1.4.8-2.3 2-2.7-1.2-.4-2-1.3-2-2.7v-2.6c0-.7-.5-1.2-1.2-1.2h-1.2Z"/></g><g transform="translate(8.25 18.75) rotate(78.29) scale(0.5) translate(-11.65 -16.0)"><path d="M15.2 6.4h-2.4c-1.5 0-2.7 1.2-2.7 2.7v3.1c0 1.2-.8 2-2 2.3v1c1.2.3 2 1.1 2 2.3v3.1c0 1.5 1.2 2.7 2.7 2.7h2.4v-2.6h-1.2c-.7 0-1.2-.5-1.2-1.2v-2.6c0-1.4-.8-2.3-2-2.71.2-.4 2-1.3 2-2.7v-2.6c0-.7.5-1.2 1.2-1.2h1.2Z"/></g></g></mask>
+      <rect width="32" height="32" rx="7" fill="#1a56cf"/>
+      <g transform="translate(16 16) rotate(38) scale(0.8) translate(-16 -16)"><path d="M16 2.9C17.4 2.9 18.1 4.1 18.1 5.9L18.1 12.4L29.3 19.6L29.3 21.5L18.2 19.2L17.9 25.4L22.4 26.9L22.4 28.4L16 27.4L9.6 28.4L9.6 26.9L14.1 25.4L13.8 19.2L2.7 21.5L2.7 19.6L13.9 12.4L13.9 5.9C13.9 4.1 14.6 2.9 16 2.9Z" fill="#ffffff" mask="url(#mark-flaps)"/></g>
     </symbol>
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="10.8" cy="10.8" r="6.6"/><path d="m20 20-4.4-4.4"/>
@@ -689,7 +692,7 @@ export const DEMO_HTML = `<!DOCTYPE html>
 
 <header class="masthead">
   <div class="wrap">
-    <span class="mark" aria-hidden="true"><svg><use href="#i-plane"></use></svg></span>
+    <span class="mark" aria-hidden="true"><svg><use href="#i-mark"></use></svg></span>
     <div>
       <h1>JetPhotos API</h1>
       <p class="sub">
