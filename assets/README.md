@@ -12,6 +12,7 @@ whole at small sizes.
 | `apple-touch-icon.png`       | 180        | iOS home screen                                  |
 | `logo192.png`, `logo512.png` | 192, 512   | Web app manifest                                 |
 | `logo-social.png`            | 1200x630   | Open Graph and Twitter cards                     |
+| `logo-social-1280x640.png`   | 1280x640   | GitHub social preview, which asks for this size  |
 
 `favicon.svg` is the source of truth. Regenerate the rest with:
 
@@ -19,6 +20,7 @@ whole at small sizes.
 rsvg-convert -w 180 -h 180 favicon.svg -o apple-touch-icon.png
 rsvg-convert -w 512 -h 512 favicon.svg -o logo512.png
 rsvg-convert -w 1200 -h 630 logo-social.svg -o logo-social.png
+rsvg-convert -w 1280 -h 640 logo-social.svg -o logo-social-1280x640.png
 ```
 
 Colours: `#1a56cf` accent, `#ffffff` mark, `#0e1014` and `#7aa7ff` on the
