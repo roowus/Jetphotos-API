@@ -1,6 +1,6 @@
-<img src="assets/readme-hero.png" alt="The demo page: a search form, the request it builds, and a row of photo results showing registration, aircraft, airline, location, dates, serial number, photographer and counts" width="100%">
-
 # <img src="assets/logo192.png" width="44" alt=""> JetPhotos API
+
+<img src="assets/readme-hero.png" alt="The demo page: a search form, the request it builds, and a row of photo results showing registration, aircraft, airline, location, dates, serial number, photographer and counts" width="100%">
 
 An unofficial API for [JetPhotos](https://www.jetphotos.com) photo search. It returns JSON for
 registration, aircraft, airline and location searches.
