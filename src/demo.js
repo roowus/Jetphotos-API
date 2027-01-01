@@ -24,11 +24,27 @@ export const DEMO_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JetPhotos API</title>
+<title>JetPhotos API demo</title>
 <meta name="description" content="Unofficial self-hosted JSON API for JetPhotos photo search.">
 <link rel="canonical" href="https://jetphotos.pages.dev/demo" />
 <meta name="robots" content="index, follow" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 role=%22img%22 aria-label=%22JetPhotos API%22%3E %3Ctitle%3EJetPhotos API%3C/title%3E %3Cmask id=%22flaps%22%3E %3Crect width=%2232%22 height=%2232%22 fill=%22%23fff%22/%3E %3Cg fill=%22%23000%22%3E%3Cg transform=%22translate(23.75 18.75) rotate(-78.29) scale(0.5) translate(-20.35 -16.0)%22%3E%3Cpath d=%22M16.8 6.4h2.4c1.5 0 2.7 1.2 2.7 2.7v3.1c0 1.2.8 2 2 2.3v1c-1.2.3-2 1.1-2 2.3v3.1c0 1.5-1.2 2.7-2.7 2.7h-2.4v-2.6h1.2c.7 0 1.2-.5 1.2-1.2v-2.6c0-1.4.8-2.3 2-2.7-1.2-.4-2-1.3-2-2.7v-2.6c0-.7-.5-1.2-1.2-1.2h-1.2Z%22/%3E%3C/g%3E%3Cg transform=%22translate(8.25 18.75) rotate(78.29) scale(0.5) translate(-11.65 -16.0)%22%3E%3Cpath d=%22M15.2 6.4h-2.4c-1.5 0-2.7 1.2-2.7 2.7v3.1c0 1.2-.8 2-2 2.3v1c1.2.3 2 1.1 2 2.3v3.1c0 1.5 1.2 2.7 2.7 2.7h2.4v-2.6h-1.2c-.7 0-1.2-.5-1.2-1.2v-2.6c0-1.4-.8-2.3-2-2.71.2-.4 2-1.3 2-2.7v-2.6c0-.7.5-1.2 1.2-1.2h1.2Z%22/%3E%3C/g%3E%3C/g%3E %3C/mask%3E %3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231a56cf%22/%3E about the tile centre leaves its visual mass low and to the left, the way a play triangle sits right of centre in its circle. Centring the bounding box instead would leave it looking off. --%3E %3Cg transform=%22translate(0.6 -0.69) translate(16 16) rotate(38) scale(0.8) translate(-16 -16)%22%3E%3Cpath d=%22M16 2.9C17.4 2.9 18.1 4.1 18.1 5.9L18.1 12.4L29.3 19.6L29.3 21.5L18.2 19.2L17.9 25.4L22.4 26.9L22.4 28.4L16 27.4L9.6 28.4L9.6 26.9L14.1 25.4L13.8 19.2L2.7 21.5L2.7 19.6L13.9 12.4L13.9 5.9C13.9 4.1 14.6 2.9 16 2.9Z%22 fill=%22%23ffffff%22 mask=%22url(%23flaps)%22/%3E%3C/g%3E %3C/svg%3E">
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="JetPhotos API" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:url" content="https://jetphotos.pages.dev/demo" />
+<meta property="og:title" content="JetPhotos API demo" />
+<meta property="og:description" content="Renders JetPhotos API search results as photo cards. The hosted copy shows bundled sample data, not live results." />
+<meta property="og:image" content="https://jetphotos.roow.us/logo-social.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="JetPhotos API logo: an aeroplane icon beside the text Unofficial JSON API for JetPhotos photo search" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content="https://jetphotos.pages.dev/demo" />
+<meta name="twitter:title" content="JetPhotos API demo" />
+<meta name="twitter:description" content="Renders JetPhotos API search results as photo cards. The hosted copy shows bundled sample data, not live results." />
+<meta name="twitter:image" content="https://jetphotos.roow.us/logo-social.png" />
+<meta name="twitter:image:alt" content="JetPhotos API logo: an aeroplane icon beside the text Unofficial JSON API for JetPhotos photo search" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22 role=%22img%22 aria-label=%22JetPhotos API%22%3E %3Ctitle%3EJetPhotos API%3C/title%3E %3Cmask id=%22flaps%22%3E %3Crect width=%2232%22 height=%2232%22 fill=%22%23fff%22/%3E %3Cg fill=%22%23000%22%3E%3Cg transform=%22translate(23.75 18.75) rotate(-78.29) scale(0.5) translate(-20.35 -16.0)%22%3E%3Cpath d=%22M16.8 6.4h2.4c1.5 0 2.7 1.2 2.7 2.7v3.1c0 1.2.8 2 2 2.3v1c-1.2.3-2 1.1-2 2.3v3.1c0 1.5-1.2 2.7-2.7 2.7h-2.4v-2.6h1.2c.7 0 1.2-.5 1.2-1.2v-2.6c0-1.4.8-2.3 2-2.7-1.2-.4-2-1.3-2-2.7v-2.6c0-.7-.5-1.2-1.2-1.2h-1.2Z%22/%3E%3C/g%3E%3Cg transform=%22translate(8.25 18.75) rotate(78.29) scale(0.5) translate(-11.65 -16.0)%22%3E%3Cpath d=%22M15.2 6.4h-2.4c-1.5 0-2.7 1.2-2.7 2.7v3.1c0 1.2-.8 2-2 2.3v1c1.2.3 2 1.1 2 2.3v3.1c0 1.5 1.2 2.7 2.7 2.7h2.4v-2.6h-1.2c-.7 0-1.2-.5-1.2-1.2v-2.6c0-1.4-.8-2.3-2-2.71.2-.4 2-1.3 2-2.7v-2.6c0-.7.5-1.2 1.2-1.2h1.2Z%22/%3E%3C/g%3E%3C/g%3E %3C/mask%3E %3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%231a56cf%22/%3E %3Cg transform=%22translate(0.6 -0.69) translate(16 16) rotate(38) scale(0.8) translate(-16 -16)%22%3E%3Cpath d=%22M16 2.9C17.4 2.9 18.1 4.1 18.1 5.9L18.1 12.4L29.3 19.6L29.3 21.5L18.2 19.2L17.9 25.4L22.4 26.9L22.4 28.4L16 27.4L9.6 28.4L9.6 26.9L14.1 25.4L13.8 19.2L2.7 21.5L2.7 19.6L13.9 12.4L13.9 5.9C13.9 4.1 14.6 2.9 16 2.9Z%22 fill=%22%23ffffff%22 mask=%22url(%23flaps)%22/%3E%3C/g%3E %3C/svg%3E">
 <style>
   :root {
     color-scheme: light dark;

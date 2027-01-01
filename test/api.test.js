@@ -92,6 +92,69 @@ describe('GET /demo', () => {
     expect(html).toContain('<meta name="robots" content="index, follow" />');
   });
 
+  describe('social tags', () => {
+    /** Reads every og:* and twitter:* meta tag out of the served head. */
+    const socialTags = async () => {
+      const html = await (await handleRequest(request('/demo'))).text();
+      const head = html.slice(0, html.indexOf('</head>'));
+      const tags = {};
+      for (const match of head.matchAll(
+        /<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)"/g
+      )) {
+        tags[match[1]] = match[2];
+      }
+      return { html, tags };
+    };
+
+    it('declares Open Graph and Twitter card tags that agree with each other', async () => {
+      const { tags } = await socialTags();
+
+      expect(tags['og:type']).toBe('website');
+      expect(tags['og:site_name']).toBe('JetPhotos API');
+      expect(tags['og:url']).toBe('https://jetphotos.pages.dev/demo');
+      expect(tags['twitter:card']).toBe('summary_large_image');
+      expect(tags['og:title']).toBeTruthy();
+      for (const key of ['title', 'description', 'url', 'image']) {
+        expect(tags[`twitter:${key}`]).toBe(tags[`og:${key}`]);
+      }
+    });
+
+    it('keeps the title and description short enough not to be truncated', async () => {
+      const { tags } = await socialTags();
+
+      expect(tags['og:title'].length).toBeLessThanOrEqual(60);
+      expect(tags['og:description'].length).toBeLessThanOrEqual(125);
+      expect(tags['og:description']).toContain('sample data');
+    });
+
+    it('points the image at a host that serves it, not at this worker', async () => {
+      // The worker serves no static assets, so /logo-social.png on this host is a 404.
+      const { html, tags } = await socialTags();
+
+      expect(tags['og:image']).toBe('https://jetphotos.roow.us/logo-social.png');
+      expect(tags['og:image']).not.toContain('pages.dev');
+      expect(html).toContain('<title>' + tags['og:title'] + '</title>');
+    });
+  });
+
+  it('embeds a favicon that is actually valid SVG', async () => {
+    // The data URI is built from assets/favicon.svg by stripping comments. An
+    // earlier version dropped only lines that *began* with <!--, which left the
+    // comment's continuation lines as stray text inside the SVG.
+    const html = await (await handleRequest(request('/demo'))).text();
+    const match = html.match(/<link rel="icon" href="data:image\/svg\+xml,([^"]+)">/);
+
+    expect(match).not.toBeNull();
+    const svg = decodeURIComponent(match[1]);
+
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg.endsWith('</svg>')).toBe(true);
+    expect(svg).not.toContain('<!--');
+    expect(svg).not.toContain('-->');
+    expect(svg).toContain('<mask id="flaps">');
+    expect(svg).toContain('translate(0.6 -0.69)');
+  });
+
   it('lists /demo in the 404 hint', async () => {
     const { body } = await call('/nope');
 
